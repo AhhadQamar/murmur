@@ -28,6 +28,7 @@ app/src/main/java/app/murmur/launcher/
   MainActivity.kt        home activity (HOME intent filter)
   ui/theme/              design tokens: Palette, Color, Type, Theme
   ui/home/               home screen (skeleton)
+  search/                pure-Kotlin search engine: Calc, bangs, settings shortcuts, app ranking
 docs/                    SIGNING, DESIGN, PORTING
 ```
 

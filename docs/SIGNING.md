@@ -3,7 +3,7 @@
 **The old Shell keystore is burned.** Its password was in the repo. Never reuse it.
 
 Murmur uses **Play App Signing**: Google holds the real app-signing key, you keep an
-*upload key*. If the upload key is lost or leaked, Google can reset it. Still guard it.
+_upload key_. If the upload key is lost or leaked, Google can reset it. Still guard it.
 
 ## 1. Create the upload key (once, on your machine, outside the repo)
 
@@ -33,12 +33,12 @@ Then `./gradlew bundleRelease`. If signing is not configured, release tasks **fa
 
 Add four repository secrets (Settings → Secrets and variables → Actions):
 
-| Secret | Value |
-|---|---|
-| `MURMUR_KEYSTORE_B64` | `base64 -w0 ~/murmur-upload.jks` (macOS: `base64 -i file`) |
-| `MURMUR_KEYSTORE_PASSWORD` | keystore password |
-| `MURMUR_KEY_ALIAS` | `upload` |
-| `MURMUR_KEY_PASSWORD` | key password |
+| Secret                     | Value                                                      |
+| -------------------------- | ---------------------------------------------------------- |
+| `MURMUR_KEYSTORE_B64`      | `base64 -w0 ~/murmur-upload.jks` (macOS: `base64 -i file`) |
+| `MURMUR_KEYSTORE_PASSWORD` | keystore password                                          |
+| `MURMUR_KEY_ALIAS`         | `upload`                                                   |
+| `MURMUR_KEY_PASSWORD`      | key password                                               |
 
 Push a tag (`git tag v0.1.0 && git push --tags`) to run `.github/workflows/release.yml`.
 
