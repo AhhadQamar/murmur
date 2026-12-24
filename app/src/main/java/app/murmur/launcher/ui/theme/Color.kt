@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 AhhadQamar
+
 package app.murmur.launcher.ui.theme
 
 import androidx.compose.runtime.Immutable
@@ -12,7 +15,6 @@ class MurmurColors(
     val text: Color,
     val muted: Color,
     val signal: Color,
-    val pearl: Color,
 )
 
 internal val DefaultColors = MurmurColors(
@@ -23,5 +25,4 @@ internal val DefaultColors = MurmurColors(
     text = Color(Palette.Text),
     muted = Color(Palette.Muted),
     signal = Color(Palette.Signal),
-    pearl = Color(Palette.Pearl),
 )

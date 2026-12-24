@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 AhhadQamar
+
 package app.murmur.launcher.ui.theme
 
 /**
@@ -15,5 +18,4 @@ object Palette {
     const val Text = 0xFFE6EDE8L
     const val Muted = 0xFF8E9A93L
     const val Signal = 0xFF7CF0C0L   // the one accent
-    const val Pearl = 0xFFEFE7D6L    // reserved for Pro. Never use it elsewhere.
 }

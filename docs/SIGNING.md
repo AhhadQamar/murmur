@@ -1,49 +1,62 @@
 # Signing
 
-**The old Shell keystore is burned.** Its password was in the repo. Never reuse it.
+Every Murmur APK is signed with one **release key**. Android only installs an update if it is signed with
+the same key as the installed version, so this key *is* Murmur's identity.
 
-Murmur uses **Play App Signing**: Google holds the real app-signing key, you keep an
-_upload key_. If the upload key is lost or leaked, Google can reset it. Still guard it.
+> **If you lose it, nobody can update: every user has to uninstall and reinstall.** There is no store
+> that can reset it for you. Keep two backups (a password manager and an encrypted drive).
+>
+> The old Shell keystore was committed to git together with its password. It is burned. Never reuse it.
 
-## 1. Create the upload key (once, on your machine, outside the repo)
+## 1. Create the key (once, on your machine, outside the repo)
 
 ```bash
 keytool -genkeypair -v \
-  -keystore ~/murmur-upload.jks \
-  -alias upload \
+  -keystore ~/murmur-release.jks \
+  -alias release \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Back it up (password manager or encrypted drive). Do not put it in the repo or in chat.
+Use any alias you like; the `MURMUR_KEY_ALIAS` secret just has to match it. A key made earlier
+under the name "upload" works the same way, there is nothing to redo.
 
-## 2. Local release builds
+With the default PKCS12 format the key password equals the keystore password.
 
-Create `keystore.properties` in the repo root (it is gitignored):
+## 2. CI secrets
+
+Repository → Settings → Secrets and variables → Actions:
+
+| Secret | Value |
+|---|---|
+| `MURMUR_KEYSTORE_B64` | `base64 -w0 ~/murmur-release.jks` (macOS: `base64 -i file`) |
+| `MURMUR_KEYSTORE_PASSWORD` | keystore password |
+| `MURMUR_KEY_ALIAS` | the alias from step 1 |
+| `MURMUR_KEY_PASSWORD` | key password (same as the keystore password) |
+
+With the `gh` CLI, `base64 -w0 file | gh secret set MURMUR_KEYSTORE_B64 --repo OWNER/murmur` and
+`gh secret set NAME --repo OWNER/murmur` (prompts, hidden) keep values out of your shell history.
+
+Forks and pull requests don't receive these secrets. They still run lint and tests; they just don't build
+a signed APK.
+
+## 3. Local release builds (optional)
+
+Create `keystore.properties` in the repo root (gitignored):
 
 ```properties
-storeFile=/home/you/murmur-upload.jks
+storeFile=/home/you/murmur-release.jks
 storePassword=...
-keyAlias=upload
+keyAlias=release
 keyPassword=...
 ```
 
-Then `./gradlew bundleRelease`. If signing is not configured, release tasks **fail on purpose**.
+Then `./gradlew assembleRelease`. If signing isn't configured, release tasks **fail on purpose** rather
+than produce an unsigned or debug-signed APK.
 
-## 3. CI releases
+On NixOS the Android Gradle plugin's downloaded `aapt2` usually doesn't run. Let CI build releases.
 
-Add four repository secrets (Settings → Secrets and variables → Actions):
+## 4. Check the fingerprint
 
-| Secret                     | Value                                                      |
-| -------------------------- | ---------------------------------------------------------- |
-| `MURMUR_KEYSTORE_B64`      | `base64 -w0 ~/murmur-upload.jks` (macOS: `base64 -i file`) |
-| `MURMUR_KEYSTORE_PASSWORD` | keystore password                                          |
-| `MURMUR_KEY_ALIAS`         | `upload`                                                   |
-| `MURMUR_KEY_PASSWORD`      | key password                                               |
-
-Push a tag (`git tag v0.1.0 && git push --tags`) to run `.github/workflows/release.yml`.
-
-## Notes
-
-- APKs signed with the upload key will not update over a Play-installed copy (Play re-signs with
-  its own key). Decide how direct/GitHub builds are distributed before shipping both.
-- `versionCode` comes from `MURMUR_VERSION_CODE` (CI run number); local builds use 1.
+CI prints the signing certificate on every release build (the "Verify signature" step). After the first
+release, write down the `SHA-256 digest`. It must be identical in every later build. If it ever differs, the
+wrong key is in the secrets and updates will not install.

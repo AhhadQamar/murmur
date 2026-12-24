@@ -16,15 +16,14 @@ sound waves) with a signal dot. Ripple rings radiate from the bottom-right, wher
 | text | `#E6EDE8` | primary text |
 | muted | `#8E9A93` | secondary text |
 | signal | `#7CF0C0` | the one accent |
-| pearl | `#EFE7D6` | **Pro only** |
 
 Type: DM Mono 400/500 (OFL, see `OFL-DMMono.txt`). Clock 76, title 22, body 16, caption 12.
 
 ## Rules
 
 1. Nothing under **12sp**. Text colours must pass WCAG AA on every surface; `PaletteContrastTest` enforces it.
-2. Pearl appears only on Pro surfaces. Free UI uses one accent: signal.
-3. Left/right-handed layout (dock arc mirror) is **free**. Never paywall accessibility or handedness.
+2. One accent colour: signal. Everything else is neutral.
+3. Left/right-handed layout (a mirrored dock arc) is a normal setting, not an afterthought.
 4. Touch targets are at least 44dp.
 
 ## Decisions
@@ -33,10 +32,10 @@ Type: DM Mono 400/500 (OFL, see `OFL-DMMono.txt`). Clock 76, title 22, body 16, 
 - Alternate drawers, chosen in settings: **Index** (alphabetical text list with a scrub rail) and
   **Tide** (right-aligned list, largest nearest the thumb).
 - The "type wall" drawer was rejected.
+- The canvas's Settings board still shows a "Pro" card and a pearl colour. Murmur is free software with no paid tier, so ignore both.
 - The onboarding accessibility disclosure copy must match what the service really does. Re-check
   it against the code before every release.
 
 ## Backup
 
-Settings live in `datastore/settings.preferences_pb` and are backed up. Purchase state lives in
-`datastore/entitlement.preferences_pb` and is **excluded** from backup (see `res/xml/*rules.xml`).
+Settings live in `datastore/` and are included in Android's backup and device transfer (see `res/xml/*rules.xml`).

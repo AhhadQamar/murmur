@@ -2,10 +2,8 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="datastore/" />
-        <exclude domain="file" path="datastore/entitlement.preferences_pb" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="datastore/" />
-        <exclude domain="file" path="datastore/entitlement.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>

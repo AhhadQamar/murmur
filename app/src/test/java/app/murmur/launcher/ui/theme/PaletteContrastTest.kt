@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 AhhadQamar
+
 package app.murmur.launcher.ui.theme
 
 import org.junit.Assert.assertTrue
@@ -38,7 +41,6 @@ class PaletteContrastTest {
         "text" to Palette.Text,
         "muted" to Palette.Muted,
         "signal" to Palette.Signal,
-        "pearl" to Palette.Pearl,
     )
 
     @Test

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 AhhadQamar
+
 package app.murmur.launcher.ui.theme
 
 import androidx.compose.runtime.Immutable

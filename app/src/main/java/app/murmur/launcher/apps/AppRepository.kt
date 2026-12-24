@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 AhhadQamar
+
 package app.murmur.launcher.apps
 
 import android.content.BroadcastReceiver
