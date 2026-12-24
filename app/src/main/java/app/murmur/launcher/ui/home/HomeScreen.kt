@@ -32,7 +32,7 @@ private val DateFormat = DateTimeFormatter.ofPattern("EEEE · d MMM")
  * The real home (frequent list, dock arc, gestures) is built on top of this.
  */
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(modifier: Modifier = Modifier, summary: String? = null) {
     val colors = Murmur.colors
     val type = Murmur.type
     val now by rememberNow()
@@ -49,6 +49,13 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 style = type.body.copy(color = colors.muted),
                 modifier = Modifier.padding(top = 8.dp, start = 2.dp),
             )
+            if (summary != null) {
+                BasicText(
+                    text = summary,
+                    style = type.caption.copy(color = colors.muted),
+                    modifier = Modifier.padding(top = 6.dp, start = 2.dp),
+                )
+            }
         }
     }
 }
