@@ -5,21 +5,21 @@ package app.murmur.launcher
 
 import android.graphics.Color
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.DisposableEffect
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import app.murmur.launcher.apps.AppRepository
-import app.murmur.launcher.apps.appSummary
 import app.murmur.launcher.ui.home.HomeScreen
 import app.murmur.launcher.ui.theme.MurmurTheme
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: MurmurViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -27,21 +27,24 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent {
-            // Temporary wiring: the repository lives and dies with the composition. It moves into a
-            // ViewModel with the settings model, so a recreated Activity doesn't reload the app list.
-            val scope = rememberCoroutineScope()
-            val repository = remember { AppRepository(applicationContext, scope) }
-            DisposableEffect(repository) {
-                repository.start()
-                onDispose { repository.stop() }
-            }
-            val apps by repository.apps.collectAsState()
+            val state by viewModel.state.collectAsState()
+            LaunchedEffect(Unit) { viewModel.events.collect { showEvent(it) } }
 
             MurmurTheme {
                 HomeScreen(
-                    summary = apps?.let { list -> appSummary(list.size, list.count { !it.isPrimaryUser }) },
+                    state = state,
+                    onLaunch = { viewModel.launch(it) },
+                    onTogglePin = { viewModel.togglePin(it.key) },
                 )
             }
         }
+    }
+
+    private fun showEvent(event: UiEvent) {
+        val message = when (event) {
+            is UiEvent.DockFull -> getString(R.string.dock_full, event.max)
+            UiEvent.LaunchFailed -> getString(R.string.launch_failed)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 }

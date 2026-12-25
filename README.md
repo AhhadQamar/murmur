@@ -2,9 +2,9 @@
 
 A quiet Android launcher. Free software, licensed GPL-3.0-or-later.
 
-> **Status: early development.** The current build shows a clock, the date and a count of your installed
-> apps (work-profile apps included). Search and app loading are written and tested, but the app drawer,
-> search screen, settings and gestures are still being built.
+> **Status: early development.** The current build is a scaffold: a clock, the date, your app count, a
+> "frequent" list and a plain list of all apps (tap to open, "pin" to pin). Search, app loading, settings
+> and pins are written and tested; the real drawer, search screen, settings screen and gestures are still being built.
 
 Murmur's design is a calm, text-first home screen with ripples radiating from the corner your thumb rests
 on. See [docs/DESIGN.md](docs/DESIGN.md).
@@ -42,7 +42,9 @@ Compose 1.12+ needs AGP 9 and `compileSdk` 37, so that upgrade is its own change
 ```
 app/src/main/java/app/murmur/launcher/
   MainActivity.kt        home activity (HOME intent filter)
+  MurmurViewModel.kt     owns the app list, settings and pins; MurmurState is what the UI draws from
   apps/                  installed apps across profiles: AppRepository, AppEntry, icon rendering
+  settings/              Settings, Library (pins/hidden/counts), DataStore storage
   search/                pure-Kotlin search: Calc, bangs, settings shortcuts, app ranking
   ui/theme/              design tokens: Palette, Color, Type, Theme
   ui/home/               home screen (skeleton)

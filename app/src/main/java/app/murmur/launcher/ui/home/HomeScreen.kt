@@ -5,22 +5,35 @@ package app.murmur.launcher.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.murmur.launcher.MurmurState
+import app.murmur.launcher.apps.AppEntry
+import app.murmur.launcher.apps.appSummary
 import app.murmur.launcher.ui.theme.Murmur
 import app.murmur.launcher.ui.theme.MurmurTheme
 import java.time.LocalDateTime
@@ -31,22 +44,27 @@ private val ClockFormat = DateTimeFormatter.ofPattern("HH:mm")
 private val DateFormat = DateTimeFormatter.ofPattern("EEEE · d MMM")
 
 /**
- * Skeleton home screen: proves the theme tokens, font and build pipeline.
- * The real home (frequent list, dock arc, gestures) is built on top of this.
+ * TEMPORARY scaffold. Clock, date, app count, "frequent" and a plain list of every app: tap a name to
+ * open it, tap "pin" to pin it. It exists so the app list, pins and launch counts can be tried on a phone
+ * before the real drawer is built; the Grid drawer replaces the list.
  */
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier, summary: String? = null) {
+fun HomeScreen(
+    state: MurmurState,
+    onLaunch: (AppEntry) -> Unit,
+    onTogglePin: (AppEntry) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = Murmur.colors
     val type = Murmur.type
     val now by rememberNow()
+    val pinnedKeys = state.library.pinned.toSet()
+    val summary = state.apps?.let { list -> appSummary(list.size, list.count { !it.isPrimaryUser }) }
 
     Box(modifier.fillMaxSize().background(colors.ink)) {
         RippleRings(Modifier.fillMaxSize(), colors.line)
-        Column(Modifier.systemBarsPadding().padding(start = 28.dp, top = 40.dp)) {
-            BasicText(
-                text = now.format(ClockFormat),
-                style = type.clock.copy(color = colors.text),
-            )
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(start = 28.dp, end = 12.dp, top = 40.dp)) {
+            BasicText(text = now.format(ClockFormat), style = type.clock.copy(color = colors.text))
             BasicText(
                 text = now.format(DateFormat).lowercase(),
                 style = type.body.copy(color = colors.muted),
@@ -59,7 +77,56 @@ fun HomeScreen(modifier: Modifier = Modifier, summary: String? = null) {
                     modifier = Modifier.padding(top = 6.dp, start = 2.dp),
                 )
             }
+
+            LazyColumn(Modifier.weight(1f).padding(top = 16.dp)) {
+                if (state.settings.showFrequent && state.frequent.isNotEmpty()) {
+                    item(key = "frequent-label") { SectionLabel("frequent") }
+                    items(state.frequent, key = { "frequent-" + it.key }) { app ->
+                        AppRow(app.label, app.key in pinnedKeys, { onLaunch(app) }, { onTogglePin(app) })
+                    }
+                }
+                item(key = "all-label") { SectionLabel("all apps") }
+                items(state.visible, key = { it.key }) { app ->
+                    AppRow(app.label, app.key in pinnedKeys, { onLaunch(app) }, { onTogglePin(app) })
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    BasicText(
+        text = text,
+        style = Murmur.type.caption.copy(color = Murmur.colors.muted),
+        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp, start = 2.dp),
+    )
+}
+
+@Composable
+private fun AppRow(name: String, pinned: Boolean, onLaunch: () -> Unit, onTogglePin: () -> Unit) {
+    val colors = Murmur.colors
+    val type = Murmur.type
+    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(
+            text = name,
+            style = type.body.copy(color = colors.text),
+            maxLines = 1,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(role = Role.Button, onClick = onLaunch)
+                .wrapContentHeight(Alignment.CenterVertically),
+        )
+        BasicText(
+            text = if (pinned) "unpin" else "pin",
+            style = type.caption.copy(color = if (pinned) colors.signal else colors.muted),
+            modifier = Modifier
+                .fillMaxHeight()
+                .clickable(role = Role.Button, onClick = onTogglePin)
+                .padding(horizontal = 16.dp)
+                .wrapContentHeight(Alignment.CenterVertically),
+        )
     }
 }
 
@@ -94,5 +161,5 @@ private fun RippleRings(modifier: Modifier, color: Color) {
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun HomePreview() {
-    MurmurTheme { HomeScreen() }
+    MurmurTheme { HomeScreen(MurmurState.Loading, onLaunch = {}, onTogglePin = {}) }
 }

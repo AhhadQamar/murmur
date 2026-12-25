@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Murmur</string>
+    <string name="dock_full">Dock is full (%1$d). Unpin one first.</string>
+    <string name="launch_failed">Couldn't open that</string>
 </resources>

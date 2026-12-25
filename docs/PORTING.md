@@ -13,8 +13,20 @@ uninstall permission). Read the commit history of a file before rewriting it.
 | `Actions.kt` | `system/Actions.kt` | **Partly.** Launch, app info and shortcuts now live in `AppRepository`. Still to port: notification shade, default-home request, clock fallbacks, uninstall, launch animation. |
 | `ShellAccessibilityService.kt` | `system/MurmurAccessibilityService.kt` | Lock + shade only. Needs the onboarding disclosure (Play policy). |
 | `SystemInfo.kt`, `DrawerState.kt` | `system/`, `ui/drawer/` | Battery/time readers; drag physics. |
-| `SettingsStore.kt` | **do not port** | Replace with one immutable `Settings` object + one `update { copy() }`. New app, so no migration needed. |
+| `SettingsStore.kt`, `ShellViewModel.kt` | `settings/`, `MurmurViewModel.kt`, `MurmurState.kt` | **Done, redesigned.** One immutable `Settings` object (add a setting = one field + two lines), `Library` for pins/hidden/launch counts, atomic DataStore updates, one `StateFlow<MurmurState>`. Pure logic (`Settings`, `Library`, `Codec`) has 23 tests. No migration from Shell's SharedPreferences: this is a new app. |
 | `Ui.kt`, `Tide.kt`, `Home.kt`, `Settings.kt`, `Shell.kt` | **rewrite** | New design system. |
+
+## Decisions that differ from Shell
+
+- **No automatic pruning of pins/hidden/counts.** Shell deleted entries for apps that disappeared from the list. Android
+  can't tell "uninstalled" from "hidden by the phone maker", "SD card unmounted" or "work profile paused" without the
+  `QUERY_ALL_PACKAGES` permission, so pruning could silently wipe a user's pins. Murmur keeps them and filters at display
+  time; stale pins don't count against the dock limit, and a reinstalled app gets its pin back. `Library.forget()` exists
+  for when we *know* an app is gone (an uninstall started from Murmur).
+- **Updates are transactions.** Each change reads, transforms and writes inside one DataStore edit. Shell wrote values it
+  had captured earlier, which could overwrite a newer change.
+- **Settings that did not survive the redesign:** `shellBackdrop`, `drawerPage` (the one-page wall was rejected),
+  `livingMotion`. `moodFollowsDay` became `Mood`. New: `dockSlots`, `mirrorLayout`, `drawerStyle`.
 
 ## Known gaps to decide later
 
