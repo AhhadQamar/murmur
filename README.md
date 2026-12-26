@@ -11,7 +11,7 @@ on. See [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Install
 
-Download an APK from [Releases](../../releases). Needs Android 8.0 (API 26) or newer.
+Download an APK from [Releases](../../releases). Needs Android 6.0 (API 23) or newer; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for what is different on old versions.
 
 - **Stable**: the release marked *Latest*.
 - **Nightly**: the `nightly` pre-release is rebuilt on every change to `main`. Newest, least tested.
@@ -34,8 +34,8 @@ You need JDK 17 and an Android SDK with platform 36.
 Release builds need a signing key: [docs/SIGNING.md](docs/SIGNING.md).
 How nightly and stable releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
-AGP 8.13.2, Kotlin 2.3.0, Gradle 8.14.3, Compose 1.11 (BOM 2026.06.00), `compileSdk` and `targetSdk` 36.
-Compose 1.12+ needs AGP 9 and `compileSdk` 37, so that upgrade is its own change.
+AGP 8.13.2, Kotlin 2.3.0, Gradle 8.14.3, Compose 1.11 (BOM 2026.06.00), `minSdk` 23, `compileSdk` and `targetSdk` 36.
+Compose 1.12+ needs AGP 9, `compileSdk` 37 and `minSdk` 24 (it drops Android 6.0), so that upgrade is its own change.
 
 ## Layout
 
@@ -48,7 +48,7 @@ app/src/main/java/app/murmur/launcher/
   search/                pure-Kotlin search: Calc, bangs, settings shortcuts, app ranking
   ui/theme/              design tokens: Palette, Color, Type, Theme
   ui/home/               home screen (skeleton)
-docs/                    DESIGN, RELEASING, SIGNING, PORTING (what came over from the old Shell launcher)
+docs/                    DESIGN, COMPATIBILITY, RELEASING, SIGNING, PORTING (what came over from the old Shell launcher)
 ```
 
 ## License

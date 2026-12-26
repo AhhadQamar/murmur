@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,12 +37,10 @@ import app.murmur.launcher.apps.AppEntry
 import app.murmur.launcher.apps.appSummary
 import app.murmur.launcher.ui.theme.Murmur
 import app.murmur.launcher.ui.theme.MurmurTheme
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.delay
-
-private val ClockFormat = DateTimeFormatter.ofPattern("HH:mm")
-private val DateFormat = DateTimeFormatter.ofPattern("EEEE · d MMM")
 
 /**
  * TEMPORARY scaffold. Clock, date, app count, "frequent" and a plain list of every app: tap a name to
@@ -58,15 +57,19 @@ fun HomeScreen(
     val colors = Murmur.colors
     val type = Murmur.type
     val now by rememberNow()
+    // java.time needs Android 8; SimpleDateFormat works everywhere. Used on the UI thread only.
+    val locale = Locale.getDefault()
+    val clockFormat = remember(locale) { SimpleDateFormat("HH:mm", locale) }
+    val dateFormat = remember(locale) { SimpleDateFormat("EEEE · d MMM", locale) }
     val pinnedKeys = state.library.pinned.toSet()
     val summary = state.apps?.let { list -> appSummary(list.size, list.count { !it.isPrimaryUser }) }
 
     Box(modifier.fillMaxSize().background(colors.ink)) {
         RippleRings(Modifier.fillMaxSize(), colors.line)
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(start = 28.dp, end = 12.dp, top = 40.dp)) {
-            BasicText(text = now.format(ClockFormat), style = type.clock.copy(color = colors.text))
+            BasicText(text = clockFormat.format(Date(now)), style = type.clock.copy(color = colors.text))
             BasicText(
-                text = now.format(DateFormat).lowercase(),
+                text = dateFormat.format(Date(now)).lowercase(locale),
                 style = type.body.copy(color = colors.muted),
                 modifier = Modifier.padding(top = 8.dp, start = 2.dp),
             )
@@ -130,14 +133,14 @@ private fun AppRow(name: String, pinned: Boolean, onLaunch: () -> Unit, onToggle
     }
 }
 
-/** Ticks once per minute, aligned to the minute boundary. */
+/** The current time in milliseconds, refreshed once per minute on the minute boundary. */
 @Composable
-private fun rememberNow(): State<LocalDateTime> =
-    produceState(LocalDateTime.now()) {
+private fun rememberNow(): State<Long> =
+    produceState(System.currentTimeMillis()) {
         while (true) {
-            val n = LocalDateTime.now()
+            val n = System.currentTimeMillis()
             value = n
-            delay((60 - n.second) * 1000L - n.nano / 1_000_000L)
+            delay(60_000L - n % 60_000L)
         }
     }
 

@@ -30,7 +30,7 @@ android {
 
     defaultConfig {
         applicationId = "app.murmur.launcher"
-        minSdk = 26
+        minSdk = 23
         targetSdk = 36
         versionCode = (System.getenv("MURMUR_VERSION_CODE") ?: "1").toInt()
         // CI sets these (see docs/RELEASING.md); local builds get a dev version.
@@ -98,6 +98,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.annotation)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.ui)

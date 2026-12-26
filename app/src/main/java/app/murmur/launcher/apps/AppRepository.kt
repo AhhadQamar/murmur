@@ -18,6 +18,7 @@ import android.os.Looper
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
+import androidx.annotation.RequiresApi
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -94,8 +95,11 @@ class AppRepository(context: Context, private val scope: CoroutineScope) {
             enqueueAll(packageNames, user)
         override fun onPackagesUnavailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) =
             enqueueAll(packageNames, user)
+        // Suspending apps (digital wellbeing, work profile policies) arrived with Android 7.0.
+        @RequiresApi(Build.VERSION_CODES.N)
         override fun onPackagesSuspended(packageNames: Array<out String>?, user: UserHandle?) =
             enqueueAll(packageNames, user)
+        @RequiresApi(Build.VERSION_CODES.N)
         override fun onPackagesUnsuspended(packageNames: Array<out String>?, user: UserHandle?) =
             enqueueAll(packageNames, user)
     }
@@ -109,9 +113,12 @@ class AppRepository(context: Context, private val scope: CoroutineScope) {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
             addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
-            addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
-            addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
-            addAction(Intent.ACTION_MANAGED_PROFILE_UNLOCKED)
+            // Pausing a work profile ("quiet mode") arrived with Android 7.0.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+                addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+                addAction(Intent.ACTION_MANAGED_PROFILE_UNLOCKED)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 addAction(Intent.ACTION_PROFILE_ADDED)
                 addAction(Intent.ACTION_PROFILE_REMOVED)
@@ -255,7 +262,14 @@ class AppRepository(context: Context, private val scope: CoroutineScope) {
 
     // ---------- shortcuts ----------
 
-    suspend fun shortcuts(entry: AppEntry): List<AppShortcut> = withContext(Dispatchers.Default) {
+    /** App shortcuts (long-press menu items) exist from Android 7.1; on 6.0 and 7.0 there are none to show. */
+    suspend fun shortcuts(entry: AppEntry): List<AppShortcut> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return emptyList()
+        return loadShortcuts(entry)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.N_MR1)
+    private suspend fun loadShortcuts(entry: AppEntry): List<AppShortcut> = withContext(Dispatchers.Default) {
         try {
             // Only the default launcher may read shortcuts; anyone else would get a SecurityException.
             if (!runCatching { launcherApps.hasShortcutHostPermission() }.getOrElse { false }) {
@@ -279,14 +293,16 @@ class AppRepository(context: Context, private val scope: CoroutineScope) {
         }
     }
 
-    fun startShortcut(shortcut: AppShortcut, options: Bundle? = null): Boolean =
-        try {
+    fun startShortcut(shortcut: AppShortcut, options: Bundle? = null): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return false
+        return try {
             launcherApps.startShortcut(shortcut.pkg, shortcut.id, null, options, shortcut.user)
             true
         } catch (e: Exception) {
             Log.w(TAG, "couldn't start shortcut ${shortcut.id}", e)
             false
         }
+    }
 
     private companion object {
         const val TAG = "Murmur"
