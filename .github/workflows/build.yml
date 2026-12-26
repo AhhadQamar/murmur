@@ -36,8 +36,13 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      # --continue: a lint error must not hide a failing test or a compile error. One run shows all of them.
       - name: Lint, unit tests, debug build
-        run: ./gradlew lintDebug testDebugUnitTest assembleDebug --stacktrace
+        run: ./gradlew lintDebug testDebugUnitTest assembleDebug --continue
+      - name: Show lint findings
+        if: failure()
+        run: |
+          find app/build/reports -name 'lint-results*.txt' -exec cat {} + 2>/dev/null | head -300 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -124,7 +129,7 @@ jobs:
           MURMUR_KEYSTORE_PASSWORD: ${{ secrets.MURMUR_KEYSTORE_PASSWORD }}
           MURMUR_KEY_ALIAS: ${{ secrets.MURMUR_KEY_ALIAS }}
           MURMUR_KEY_PASSWORD: ${{ secrets.MURMUR_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --stacktrace
+        run: ./gradlew assembleRelease
 
       # Prints the signing certificate. It must be the same on every build, or updates won't install.
       - name: Verify signature

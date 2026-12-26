@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -58,7 +59,10 @@ fun HomeScreen(
     val type = Murmur.type
     val now by rememberNow()
     // java.time needs Android 8; SimpleDateFormat works everywhere. Used on the UI thread only.
-    val locale = Locale.getDefault()
+    // Reading the configuration makes this redraw when the user changes the system language
+    // (Locale.getDefault() alone would not, which is what the NonObservableLocale lint check is about).
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) { systemLocale() }
     val clockFormat = remember(locale) { SimpleDateFormat("HH:mm", locale) }
     val dateFormat = remember(locale) { SimpleDateFormat("EEEE · d MMM", locale) }
     val pinnedKeys = state.library.pinned.toSet()
@@ -132,6 +136,9 @@ private fun AppRow(name: String, pinned: Boolean, onLaunch: () -> Unit, onToggle
         )
     }
 }
+
+/** Kept out of the composable on purpose: the composable observes the configuration, this just reads the value. */
+private fun systemLocale(): Locale = Locale.getDefault()
 
 /** The current time in milliseconds, refreshed once per minute on the minute boundary. */
 @Composable

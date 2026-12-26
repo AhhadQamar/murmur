@@ -71,6 +71,7 @@ android {
 
     lint {
         abortOnError = true
+        textReport = true // CI prints this when lint fails, so the actual errors are in the log
     }
 }
 
