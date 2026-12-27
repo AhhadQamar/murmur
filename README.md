@@ -44,6 +44,7 @@ app/src/main/java/app/murmur/launcher/
   MainActivity.kt        home activity (HOME intent filter)
   MurmurViewModel.kt     owns the app list, settings and pins; MurmurState is what the UI draws from
   apps/                  installed apps across profiles: AppRepository, AppEntry, icon rendering
+  system/                clock/date/battery formatting, launch/uninstall/default-home actions
   settings/              Settings, Library (pins/hidden/counts), DataStore storage
   search/                pure-Kotlin search: Calc, bangs, settings shortcuts, app ranking
   ui/theme/              design tokens: Palette, Color, Type, Theme

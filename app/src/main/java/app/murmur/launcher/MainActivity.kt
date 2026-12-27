@@ -14,6 +14,14 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleStartEffect
+import app.murmur.launcher.system.isDefaultHome
+import app.murmur.launcher.system.rememberSystemSnapshot
+import app.murmur.launcher.system.requestDefaultHome
+import app.murmur.launcher.ui.home.HomeActions
 import app.murmur.launcher.ui.home.HomeScreen
 import app.murmur.launcher.ui.theme.MurmurTheme
 
@@ -28,14 +36,30 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val state by viewModel.state.collectAsState()
+            val system by rememberSystemSnapshot()
+
+            // Re-checked every time the screen comes back: the user may have just picked Murmur in settings.
+            var isHome by remember { mutableStateOf(isDefaultHome(this@MainActivity)) }
+            LifecycleStartEffect(Unit) {
+                isHome = isDefaultHome(this@MainActivity)
+                onStopOrDispose { }
+            }
+
             LaunchedEffect(Unit) { viewModel.events.collect { showEvent(it) } }
 
-            MurmurTheme {
-                HomeScreen(
-                    state = state,
+            val actions = remember {
+                HomeActions(
+                    onMakeDefault = { requestDefaultHome(this@MainActivity) },
+                    onOpenClock = { viewModel.openClock() },
                     onLaunch = { viewModel.launch(it) },
                     onTogglePin = { viewModel.togglePin(it.key) },
+                    onAppInfo = { viewModel.showAppInfo(it) },
+                    onUninstall = { viewModel.uninstall(it) },
                 )
+            }
+
+            MurmurTheme {
+                HomeScreen(state = state, system = system, isDefaultHome = isHome, actions = actions)
             }
         }
     }
@@ -43,7 +67,15 @@ class MainActivity : ComponentActivity() {
     private fun showEvent(event: UiEvent) {
         val message = when (event) {
             is UiEvent.DockFull -> getString(R.string.dock_full, event.max)
-            UiEvent.LaunchFailed -> getString(R.string.launch_failed)
+            is UiEvent.ActionFailed -> getString(
+                when (event.action) {
+                    FailedAction.App -> R.string.launch_failed
+                    FailedAction.Browser -> R.string.no_browser
+                    FailedAction.Settings -> R.string.settings_unavailable
+                    FailedAction.Clock -> R.string.no_clock_app
+                    FailedAction.Uninstall -> R.string.uninstall_failed
+                },
+            )
         }
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }

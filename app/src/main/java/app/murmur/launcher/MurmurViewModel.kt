@@ -4,8 +4,10 @@
 package app.murmur.launcher
 
 import android.app.Application
+import android.content.Intent
 import android.graphics.Rect
 import android.os.Bundle
+import android.provider.AlarmClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.murmur.launcher.apps.AppEntry
@@ -18,6 +20,10 @@ import app.murmur.launcher.settings.SettingsStore
 import app.murmur.launcher.settings.recordLaunch
 import app.murmur.launcher.settings.toggleHidden
 import app.murmur.launcher.settings.togglePin
+import app.murmur.launcher.system.findClockApp
+import app.murmur.launcher.system.launchAnimation
+import app.murmur.launcher.system.startSafely
+import app.murmur.launcher.system.uninstallApp
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,10 +37,10 @@ import kotlinx.coroutines.launch
  * Owns the app list, the settings and the user's pins. It outlives the Activity, so a recreated Activity
  * doesn't reload apps or flash an empty dock.
  */
-class MurmurViewModel(application: Application) : AndroidViewModel(application) {
-    private val repo = AppRepository(application, viewModelScope)
-    private val settingsStore = SettingsStore(application)
-    private val libraryStore = LibraryStore(application)
+class MurmurViewModel(private val appContext: Application) : AndroidViewModel(appContext) {
+    private val repo = AppRepository(appContext, viewModelScope)
+    private val settingsStore = SettingsStore(appContext)
+    private val libraryStore = LibraryStore(appContext)
 
     val state: StateFlow<MurmurState> =
         combine(repo.apps, settingsStore.settings, libraryStore.library) { apps, settings, library ->
@@ -74,22 +80,45 @@ class MurmurViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { libraryStore.update { it.toggleHidden(key) } }
     }
 
-    /** Opens the app and, if that worked, counts the launch. */
-    fun launch(entry: AppEntry, sourceBounds: Rect? = null, options: Bundle? = null) {
+    private fun fail(action: FailedAction) {
+        _events.tryEmit(UiEvent.ActionFailed(action))
+    }
+
+    /** Opens the app with Murmur's transition and, if that worked, counts the launch. */
+    fun launch(
+        entry: AppEntry,
+        sourceBounds: Rect? = null,
+        options: Bundle? = launchAnimation(appContext),
+    ) {
         if (!repo.launch(entry, sourceBounds, options)) {
-            _events.tryEmit(UiEvent.LaunchFailed)
+            fail(FailedAction.App)
             return
         }
         viewModelScope.launch { libraryStore.update { it.recordLaunch(entry.key) } }
     }
 
     fun showAppInfo(entry: AppEntry, sourceBounds: Rect? = null, options: Bundle? = null) {
-        if (!repo.showAppInfo(entry, sourceBounds, options)) _events.tryEmit(UiEvent.LaunchFailed)
+        if (!repo.showAppInfo(entry, sourceBounds, options)) fail(FailedAction.App)
+    }
+
+    /** Starts the system uninstaller. The user confirms there; we don't know the outcome. */
+    fun uninstall(entry: AppEntry) {
+        if (!uninstallApp(appContext, entry)) fail(FailedAction.Uninstall)
+    }
+
+    /**
+     * Opens the phone's clock app: the installed one we can find in the app list, else Android's generic "show
+     * alarms" request. Not counted as a launch: tapping the clock shouldn't push Clock into "frequent".
+     */
+    fun openClock() {
+        val app = findClockApp(state.value.apps.orEmpty(), { it.pkg }, { it.label })
+        if (app != null && repo.launch(app, null, launchAnimation(appContext))) return
+        if (!startSafely(appContext, Intent(AlarmClock.ACTION_SHOW_ALARMS))) fail(FailedAction.Clock)
     }
 
     suspend fun shortcutsFor(entry: AppEntry): List<AppShortcut> = repo.shortcuts(entry)
 
     fun startShortcut(shortcut: AppShortcut, options: Bundle? = null) {
-        if (!repo.startShortcut(shortcut, options)) _events.tryEmit(UiEvent.LaunchFailed)
+        if (!repo.startShortcut(shortcut, options)) fail(FailedAction.App)
     }
 }

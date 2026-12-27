@@ -20,81 +20,108 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.murmur.launcher.MurmurState
 import app.murmur.launcher.apps.AppEntry
 import app.murmur.launcher.apps.appSummary
+import app.murmur.launcher.system.SystemSnapshot
 import app.murmur.launcher.ui.theme.Murmur
 import app.murmur.launcher.ui.theme.MurmurTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlinx.coroutines.delay
+
+/** Everything the home screen can ask for. The screen draws; the activity and ViewModel do. */
+@Immutable
+class HomeActions(
+    val onMakeDefault: () -> Unit,
+    val onOpenClock: () -> Unit,
+    val onLaunch: (AppEntry) -> Unit,
+    val onTogglePin: (AppEntry) -> Unit,
+    val onAppInfo: (AppEntry) -> Unit,
+    val onUninstall: (AppEntry) -> Unit,
+) {
+    companion object {
+        val None = HomeActions({}, {}, {}, {}, {}, {})
+    }
+}
+
+private class RowAction(val label: String, val highlighted: Boolean, val onClick: () -> Unit)
 
 /**
- * TEMPORARY scaffold. Clock, date, app count, "frequent" and a plain list of every app: tap a name to
- * open it, tap "pin" to pin it. It exists so the app list, pins and launch counts can be tried on a phone
- * before the real drawer is built; the Grid drawer replaces the list.
+ * TEMPORARY scaffold. Clock (tap: open the clock app), a status line, a prompt to make Murmur the home app,
+ * "frequent", and a plain list of every app: tap a name to open it; "info", "pin" and "remove" sit beside it.
+ * It exists so the app list, pins, launching and the system actions can be tried on a phone before the real
+ * drawer is built; the Grid drawer replaces the list.
  */
 @Composable
 fun HomeScreen(
     state: MurmurState,
-    onLaunch: (AppEntry) -> Unit,
-    onTogglePin: (AppEntry) -> Unit,
+    system: SystemSnapshot,
+    isDefaultHome: Boolean,
+    actions: HomeActions,
     modifier: Modifier = Modifier,
 ) {
     val colors = Murmur.colors
     val type = Murmur.type
-    val now by rememberNow()
-    // java.time needs Android 8; SimpleDateFormat works everywhere. Used on the UI thread only.
-    // Reading the configuration makes this redraw when the user changes the system language
-    // (Locale.getDefault() alone would not, which is what the NonObservableLocale lint check is about).
-    val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { systemLocale() }
-    val clockFormat = remember(locale) { SimpleDateFormat("HH:mm", locale) }
-    val dateFormat = remember(locale) { SimpleDateFormat("EEEE · d MMM", locale) }
     val pinnedKeys = state.library.pinned.toSet()
     val summary = state.apps?.let { list -> appSummary(list.size, list.count { !it.isPrimaryUser }) }
+    val status = listOfNotNull(summary, system.batteryText, system.alarm).joinToString(" · ")
+
+    fun rowActions(app: AppEntry): List<RowAction> {
+        val pinned = app.key in pinnedKeys
+        return buildList {
+            add(RowAction("info", false) { actions.onAppInfo(app) })
+            add(RowAction(if (pinned) "unpin" else "pin", pinned) { actions.onTogglePin(app) })
+            if (!app.isSystem) add(RowAction("remove", false) { actions.onUninstall(app) })
+        }
+    }
 
     Box(modifier.fillMaxSize().background(colors.ink)) {
         RippleRings(Modifier.fillMaxSize(), colors.line)
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(start = 28.dp, end = 12.dp, top = 40.dp)) {
-            BasicText(text = clockFormat.format(Date(now)), style = type.clock.copy(color = colors.text))
             BasicText(
-                text = dateFormat.format(Date(now)).lowercase(locale),
+                text = system.time,
+                style = type.clock.copy(color = colors.text),
+                modifier = Modifier.clickable(role = Role.Button, onClick = actions.onOpenClock),
+            )
+            BasicText(
+                text = system.date,
                 style = type.body.copy(color = colors.muted),
                 modifier = Modifier.padding(top = 8.dp, start = 2.dp),
             )
-            if (summary != null) {
+            if (status.isNotEmpty()) {
                 BasicText(
-                    text = summary,
+                    text = status,
                     style = type.caption.copy(color = colors.muted),
                     modifier = Modifier.padding(top = 6.dp, start = 2.dp),
                 )
             }
+            if (!isDefaultHome) {
+                BasicText(
+                    text = "make murmur your home app",
+                    style = type.caption.copy(color = colors.signal),
+                    modifier = Modifier
+                        .clickable(role = Role.Button, onClick = actions.onMakeDefault)
+                        .padding(top = 12.dp, bottom = 4.dp, start = 2.dp, end = 12.dp),
+                )
+            }
 
-            LazyColumn(Modifier.weight(1f).padding(top = 16.dp)) {
+            LazyColumn(Modifier.weight(1f).padding(top = 12.dp)) {
                 if (state.settings.showFrequent && state.frequent.isNotEmpty()) {
                     item(key = "frequent-label") { SectionLabel("frequent") }
                     items(state.frequent, key = { "frequent-" + it.key }) { app ->
-                        AppRow(app.label, app.key in pinnedKeys, { onLaunch(app) }, { onTogglePin(app) })
+                        AppRow(app.label, rowActions(app), onLaunch = { actions.onLaunch(app) })
                     }
                 }
                 item(key = "all-label") { SectionLabel("all apps") }
                 items(state.visible, key = { it.key }) { app ->
-                    AppRow(app.label, app.key in pinnedKeys, { onLaunch(app) }, { onTogglePin(app) })
+                    AppRow(app.label, rowActions(app), onLaunch = { actions.onLaunch(app) })
                 }
             }
         }
@@ -111,7 +138,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun AppRow(name: String, pinned: Boolean, onLaunch: () -> Unit, onTogglePin: () -> Unit) {
+private fun AppRow(name: String, actions: List<RowAction>, onLaunch: () -> Unit) {
     val colors = Murmur.colors
     val type = Murmur.type
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -125,31 +152,19 @@ private fun AppRow(name: String, pinned: Boolean, onLaunch: () -> Unit, onToggle
                 .clickable(role = Role.Button, onClick = onLaunch)
                 .wrapContentHeight(Alignment.CenterVertically),
         )
-        BasicText(
-            text = if (pinned) "unpin" else "pin",
-            style = type.caption.copy(color = if (pinned) colors.signal else colors.muted),
-            modifier = Modifier
-                .fillMaxHeight()
-                .clickable(role = Role.Button, onClick = onTogglePin)
-                .padding(horizontal = 16.dp)
-                .wrapContentHeight(Alignment.CenterVertically),
-        )
-    }
-}
-
-/** Kept out of the composable on purpose: the composable observes the configuration, this just reads the value. */
-private fun systemLocale(): Locale = Locale.getDefault()
-
-/** The current time in milliseconds, refreshed once per minute on the minute boundary. */
-@Composable
-private fun rememberNow(): State<Long> =
-    produceState(System.currentTimeMillis()) {
-        while (true) {
-            val n = System.currentTimeMillis()
-            value = n
-            delay(60_000L - n % 60_000L)
+        for (action in actions) {
+            BasicText(
+                text = action.label,
+                style = type.caption.copy(color = if (action.highlighted) colors.signal else colors.muted),
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .clickable(role = Role.Button, onClick = action.onClick)
+                    .padding(horizontal = 8.dp)
+                    .wrapContentHeight(Alignment.CenterVertically),
+            )
         }
     }
+}
 
 /** The brand motif: ripples radiating from the bottom-right (where the thumb is). */
 @Composable
@@ -171,5 +186,12 @@ private fun RippleRings(modifier: Modifier, color: Color) {
 @Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun HomePreview() {
-    MurmurTheme { HomeScreen(MurmurState.Loading, onLaunch = {}, onTogglePin = {}) }
+    MurmurTheme {
+        HomeScreen(
+            state = MurmurState.Loading,
+            system = SystemSnapshot(time = "07:30", date = "sunday · 20 dec", battery = 82, charging = false, alarm = "alarm 06:45"),
+            isDefaultHome = false,
+            actions = HomeActions.None,
+        )
+    }
 }

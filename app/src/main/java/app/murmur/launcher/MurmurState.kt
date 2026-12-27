@@ -45,8 +45,11 @@ data class MurmurState(
     }
 }
 
+/** What failed, when something couldn't be started. The UI turns this into a short message. */
+enum class FailedAction { App, Browser, Settings, Clock, Uninstall }
+
 /** One-off things the UI should tell the user about. */
 sealed interface UiEvent {
     data class DockFull(val max: Int) : UiEvent
-    data object LaunchFailed : UiEvent
+    data class ActionFailed(val action: FailedAction) : UiEvent
 }
