@@ -2,9 +2,11 @@
 
 A quiet Android launcher. Free software, licensed GPL-3.0-or-later.
 
-> **Status: early development.** The current build is a scaffold: a clock, the date, your app count, a
-> "frequent" list and a plain list of all apps (tap to open, "pin" to pin). Search, app loading, settings
-> and pins are written and tested; the real drawer, search screen, settings screen and gestures are still being built.
+> **Status: early development.** What works today: a home screen with the clock, a status line and your pinned
+> and frequent apps; swipe up for the app drawer (an icon grid) with search at the bottom (calculator, bangs such
+> as `y cats`, apps, settings screens, web); press and hold any app for its menu (shortcuts, info, pin, hide,
+> uninstall). Still being built: the thumb-side dock arc, a settings screen, the Index and Tide drawers, and the
+> swipe-down and double-tap gestures.
 
 Murmur's design is a calm, text-first home screen with ripples radiating from the corner your thumb rests
 on. See [docs/DESIGN.md](docs/DESIGN.md).
@@ -48,7 +50,10 @@ app/src/main/java/app/murmur/launcher/
   settings/              Settings, Library (pins/hidden/counts), DataStore storage
   search/                pure-Kotlin search: Calc, bangs, settings shortcuts, app ranking
   ui/theme/              design tokens: Palette, Color, Type, Theme
-  ui/home/               home screen (skeleton)
+  ui/home/               home screen (temporary list layout until the dock arc)
+  ui/drawer/             the app drawer: icon grid, search box, results
+  ui/menu/               the press-and-hold app menu
+  ui/Gestures.kt         tap-and-hold and vertical-swipe helpers
 docs/                    DESIGN, COMPATIBILITY, RELEASING, SIGNING, PORTING (what came over from the old Shell launcher)
 ```
 

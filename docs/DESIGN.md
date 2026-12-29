@@ -39,3 +39,12 @@ Type: DM Mono 400/500 (OFL, see `OFL-DMMono.txt`). Clock 76, title 22, body 16, 
 ## Backup
 
 Settings live in `datastore/` and are included in Android's backup and device transfer (see `res/xml/*rules.xml`).
+
+## Drawer and search behaviour
+
+- **Open:** swipe up on home, or tap "swipe up for all apps". **Close:** Back, the Home button, or swipe down on the
+  drawer's header. Launching anything closes it, so coming back shows home, not a half-finished search.
+- **Search sits at the bottom**, where the thumb is. Results appear in this order, and Enter does the first one:
+  calculation (copies the answer), bang (`y cats` searches YouTube), apps, settings screens, then web search.
+- **Press and hold** an app, anywhere it appears, for its menu: shortcuts (Android 7.1+), open, app info, pin,
+  hide, uninstall. A scrolling list would swallow the swipe-up, so the home screen's lists never scroll.

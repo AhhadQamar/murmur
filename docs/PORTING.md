@@ -15,7 +15,8 @@ uninstall permission). Read the commit history of a file before rewriting it.
 | `SystemInfo.kt` | `system/SystemInfo.kt`, `system/TimeFormat.kt`, `system/RememberSystemSnapshot.kt` | **Done: clock, date, battery, next alarm.** Rewritten without `java.time` (Android 6). The clock now follows the phone's 12/24-hour setting. Refreshes on Android's minute tick, and only while the screen is started. Formatting is pure and tested, including time zones and day boundaries. **Not yet:** wallpaper accent colours (Android 8.1+), the day-fraction/week-number extras (not in the Signal design). |
 | `DrawerState.kt` | `ui/drawer/` | Drag physics, with the real drawer. |
 | `SettingsStore.kt`, `ShellViewModel.kt` | `settings/`, `MurmurViewModel.kt`, `MurmurState.kt` | **Done, redesigned.** One immutable `Settings` object (add a setting = one field + two lines), `Library` for pins/hidden/launch counts, atomic DataStore updates, one `StateFlow<MurmurState>`. Pure logic (`Settings`, `Library`, `Codec`) has 23 tests. No migration from Shell's SharedPreferences: this is a new app. |
-| `Ui.kt`, `Tide.kt`, `Home.kt`, `Settings.kt`, `Shell.kt` | **rewrite** | New design system. |
+| `Drawer.kt` (UI half), `Home.kt` | `ui/drawer/`, `ui/home/` | **Rewritten, in progress.** Done: Grid drawer, search box and results, press-and-hold menu, swipe-up to open. To do: dock arc (and its left-hand mirror), Index and Tide drawers. |
+| `Ui.kt`, `Tide.kt`, `Settings.kt`, `Shell.kt` | **rewrite** | New design system; settings screen still to do. |
 
 ## Decisions that differ from Shell
 

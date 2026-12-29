@@ -2,6 +2,7 @@
     <string name="app_name">Murmur</string>
     <string name="dock_full">Dock is full (%1$d). Unpin one first.</string>
     <string name="launch_failed">Couldn’t open that</string>
+    <string name="copied">Copied</string>
     <string name="no_browser">No browser found</string>
     <string name="settings_unavailable">That settings page isn’t available</string>
     <string name="no_clock_app">No clock app found</string>

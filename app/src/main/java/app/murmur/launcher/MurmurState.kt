@@ -52,4 +52,5 @@ enum class FailedAction { App, Browser, Settings, Clock, Uninstall }
 sealed interface UiEvent {
     data class DockFull(val max: Int) : UiEvent
     data class ActionFailed(val action: FailedAction) : UiEvent
+    data object Copied : UiEvent
 }

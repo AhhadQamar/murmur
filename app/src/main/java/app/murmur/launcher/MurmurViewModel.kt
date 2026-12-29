@@ -6,6 +6,7 @@ package app.murmur.launcher
 import android.app.Application
 import android.content.Intent
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.provider.AlarmClock
 import androidx.lifecycle.AndroidViewModel
@@ -13,6 +14,9 @@ import androidx.lifecycle.viewModelScope
 import app.murmur.launcher.apps.AppEntry
 import app.murmur.launcher.apps.AppRepository
 import app.murmur.launcher.apps.AppShortcut
+import app.murmur.launcher.search.SearchBang
+import app.murmur.launcher.search.WebEngines
+import app.murmur.launcher.search.buildSearchUrl
 import app.murmur.launcher.settings.LibraryStore
 import app.murmur.launcher.settings.PinResult
 import app.murmur.launcher.settings.Settings
@@ -20,15 +24,20 @@ import app.murmur.launcher.settings.SettingsStore
 import app.murmur.launcher.settings.recordLaunch
 import app.murmur.launcher.settings.toggleHidden
 import app.murmur.launcher.settings.togglePin
+import app.murmur.launcher.system.copyToClipboard
 import app.murmur.launcher.system.findClockApp
 import app.murmur.launcher.system.launchAnimation
+import app.murmur.launcher.system.openSettingsPage
+import app.murmur.launcher.system.openUrl
 import app.murmur.launcher.system.startSafely
 import app.murmur.launcher.system.uninstallApp
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -50,8 +59,39 @@ class MurmurViewModel(private val appContext: Application) : AndroidViewModel(ap
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
+    private val _drawerOpen = MutableStateFlow(false)
+    val drawerOpen: StateFlow<Boolean> = _drawerOpen.asStateFlow()
+
+    /** Key of the app whose long-press menu is open. A key, not an AppEntry, so it vanishes if the app does. */
+    private val _menuKey = MutableStateFlow<String?>(null)
+    val menuKey: StateFlow<String?> = _menuKey.asStateFlow()
+
     init {
         repo.start()
+    }
+
+    fun openDrawer() {
+        _drawerOpen.value = true
+    }
+
+    fun closeDrawer() {
+        _drawerOpen.value = false
+    }
+
+    fun openMenu(key: String) {
+        _menuKey.value = key
+    }
+
+    fun closeMenu() {
+        _menuKey.value = null
+    }
+
+    /** The Home button: back to the plain home screen, whatever was open. */
+    fun onHomePressed() = closeOverlays()
+
+    private fun closeOverlays() {
+        _drawerOpen.value = false
+        _menuKey.value = null
     }
 
     override fun onCleared() {
@@ -94,6 +134,7 @@ class MurmurViewModel(private val appContext: Application) : AndroidViewModel(ap
             fail(FailedAction.App)
             return
         }
+        closeOverlays() // coming back to Murmur should show home, not a half-finished search
         viewModelScope.launch { libraryStore.update { it.recordLaunch(entry.key) } }
     }
 
@@ -119,6 +160,32 @@ class MurmurViewModel(private val appContext: Application) : AndroidViewModel(ap
     suspend fun shortcutsFor(entry: AppEntry): List<AppShortcut> = repo.shortcuts(entry)
 
     fun startShortcut(shortcut: AppShortcut, options: Bundle? = null) {
-        if (!repo.startShortcut(shortcut, options)) fail(FailedAction.App)
+        if (repo.startShortcut(shortcut, options)) closeOverlays() else fail(FailedAction.App)
+    }
+
+    // ---- search results ----
+
+    /** Copies a calculator result. Android 13+ shows its own "copied" message, so we only add ours before that. */
+    fun copyResult(text: String) {
+        copyToClipboard(appContext, text)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) _events.tryEmit(UiEvent.Copied)
+    }
+
+    /** Opens a bang search such as "y cats" (YouTube). */
+    fun runBang(bang: SearchBang, text: String) = openWebPage(buildSearchUrl(bang.url, text))
+
+    /** Searches the web with the engine chosen in settings. */
+    fun searchWeb(text: String) {
+        val engine = WebEngines.byId(state.value.settings.searchEngine)
+        openWebPage(buildSearchUrl(engine.url, text))
+    }
+
+    private fun openWebPage(url: String) {
+        if (openUrl(appContext, url)) closeOverlays() else fail(FailedAction.Browser)
+    }
+
+    /** Opens a system settings screen found by search. */
+    fun openSetting(action: String) {
+        if (openSettingsPage(appContext, action)) closeOverlays() else fail(FailedAction.Settings)
     }
 }
