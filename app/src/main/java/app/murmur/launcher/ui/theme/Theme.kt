@@ -6,7 +6,9 @@ package app.murmur.launcher.ui.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
 private val LocalColors = staticCompositionLocalOf { DefaultColors }
 private val LocalType = staticCompositionLocalOf { DefaultType }
@@ -20,10 +22,12 @@ object Murmur {
         @Composable @ReadOnlyComposable get() = LocalType.current
 }
 
+/** [accent] replaces the default mint accent (the user's choice in settings). */
 @Composable
-fun MurmurTheme(content: @Composable () -> Unit) {
+fun MurmurTheme(accent: Color? = null, content: @Composable () -> Unit) {
+    val colors = remember(accent) { if (accent == null) DefaultColors else DefaultColors.withSignal(accent) }
     CompositionLocalProvider(
-        LocalColors provides DefaultColors,
+        LocalColors provides colors,
         LocalType provides DefaultType,
         content = content,
     )

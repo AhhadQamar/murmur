@@ -80,9 +80,10 @@ class DrawerActions(
     val onRunBang: (SearchBang, String) -> Unit,
     val onOpenSetting: (SettingsEntry) -> Unit,
     val onSearchWeb: (String) -> Unit,
+    val onOpenSettings: () -> Unit,
 ) {
     companion object {
-        val None = DrawerActions({}, {}, {}, {}, { _, _ -> }, {}, {})
+        val None = DrawerActions({}, {}, {}, {}, { _, _ -> }, {}, {}, {})
     }
 }
 
@@ -137,9 +138,16 @@ fun DrawerScreen(state: MurmurState, actions: DrawerActions, modifier: Modifier 
                 .verticalSwipe(closeThresholdPx, onSwipeDown = actions.onClose)
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText("all apps", style = type.body.copy(color = colors.muted))
-            BasicText(state.visible.size.toString(), style = type.body.copy(color = colors.muted))
+            BasicText("all apps · " + state.visible.size, style = type.body.copy(color = colors.muted))
+            BasicText(
+                text = "settings",
+                style = type.body.copy(color = colors.signal),
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClick = actions.onOpenSettings)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            )
         }
 
         Box(Modifier.weight(1f)) {

@@ -15,7 +15,10 @@ class MurmurColors(
     val text: Color,
     val muted: Color,
     val signal: Color,
-)
+) {
+    /** The same palette with the user's chosen accent in place of the default mint. */
+    fun withSignal(signal: Color) = MurmurColors(ink, surface, raised, line, text, muted, signal)
+}
 
 internal val DefaultColors = MurmurColors(
     ink = Color(Palette.Ink),

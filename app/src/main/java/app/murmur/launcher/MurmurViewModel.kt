@@ -66,8 +66,19 @@ class MurmurViewModel(private val appContext: Application) : AndroidViewModel(ap
     private val _menuKey = MutableStateFlow<String?>(null)
     val menuKey: StateFlow<String?> = _menuKey.asStateFlow()
 
+    private val _settingsOpen = MutableStateFlow(false)
+    val settingsOpen: StateFlow<Boolean> = _settingsOpen.asStateFlow()
+
     init {
         repo.start()
+    }
+
+    fun openSettings() {
+        _settingsOpen.value = true
+    }
+
+    fun closeSettings() {
+        _settingsOpen.value = false
     }
 
     fun openDrawer() {
@@ -91,6 +102,7 @@ class MurmurViewModel(private val appContext: Application) : AndroidViewModel(ap
 
     private fun closeOverlays() {
         _drawerOpen.value = false
+        _settingsOpen.value = false
         _menuKey.value = null
     }
 

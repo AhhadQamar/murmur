@@ -59,5 +59,7 @@ data class Settings(
     fun coerced(): Settings = copy(
         dockSlots = dockSlots.coerceIn(MIN_DOCK_SLOTS, MAX_DOCK_SLOTS),
         searchEngine = WebEngines.byId(searchEngine).id,
+        // an accent not on our list (hand-edited backup, future version) might be unreadable: use the default
+        accent = if (accent in AccentChoices) accent else AccentChoices.first(),
     )
 }

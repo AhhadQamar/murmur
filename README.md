@@ -2,11 +2,11 @@
 
 A quiet Android launcher. Free software, licensed GPL-3.0-or-later.
 
-> **Status: early development.** What works today: a home screen with the clock, a status line and your pinned
-> and frequent apps; swipe up for the app drawer (an icon grid) with search at the bottom (calculator, bangs such
-> as `y cats`, apps, settings screens, web); press and hold any app for its menu (shortcuts, info, pin, hide,
-> uninstall). Still being built: the thumb-side dock arc, a settings screen, the Index and Tide drawers, and the
-> swipe-down and double-tap gestures.
+> **Status: early development.** What works today: a home screen with the clock, a status line, your frequent apps
+> and a dock of pinned apps on an arc under your thumb (with a left-hand mirror); swipe up for the app drawer (an
+> icon grid) with search at the bottom (calculator, bangs such as `y cats`, apps, settings screens, web); press and
+> hold any app for its menu; a settings screen (press and hold the clock, or tap "settings" in the drawer). Still
+> being built: the Index and Tide drawers, day/wallpaper moods, and the swipe-down and double-tap gestures.
 
 Murmur's design is a calm, text-first home screen with ripples radiating from the corner your thumb rests
 on. See [docs/DESIGN.md](docs/DESIGN.md).
@@ -50,9 +50,10 @@ app/src/main/java/app/murmur/launcher/
   settings/              Settings, Library (pins/hidden/counts), DataStore storage
   search/                pure-Kotlin search: Calc, bangs, settings shortcuts, app ranking
   ui/theme/              design tokens: Palette, Color, Type, Theme
-  ui/home/               home screen (temporary list layout until the dock arc)
+  ui/home/               home screen and the dock arc (DockGeometry is pure and tested)
   ui/drawer/             the app drawer: icon grid, search box, results
   ui/menu/               the press-and-hold app menu
+  ui/settings/           the settings screen
   ui/Gestures.kt         tap-and-hold and vertical-swipe helpers
 docs/                    DESIGN, COMPATIBILITY, RELEASING, SIGNING, PORTING (what came over from the old Shell launcher)
 ```

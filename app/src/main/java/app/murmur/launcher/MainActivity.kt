@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.lifecycle.compose.LifecycleStartEffect
 import app.murmur.launcher.system.isDefaultHome
 import app.murmur.launcher.system.rememberSystemSnapshot
@@ -37,6 +38,8 @@ import app.murmur.launcher.ui.home.HomeActions
 import app.murmur.launcher.ui.home.HomeScreen
 import app.murmur.launcher.ui.menu.AppMenu
 import app.murmur.launcher.ui.menu.MenuActions
+import app.murmur.launcher.ui.settings.SettingsActions
+import app.murmur.launcher.ui.settings.SettingsScreen
 import app.murmur.launcher.ui.theme.MurmurTheme
 
 class MainActivity : ComponentActivity() {
@@ -52,6 +55,7 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.state.collectAsState()
             val system by rememberSystemSnapshot()
             val drawerOpen by viewModel.drawerOpen.collectAsState()
+            val settingsOpen by viewModel.settingsOpen.collectAsState()
             val menuKey by viewModel.menuKey.collectAsState()
             val menuApp = remember(menuKey, state.apps) { state.apps?.firstOrNull { it.key == menuKey } }
 
@@ -67,6 +71,7 @@ class MainActivity : ComponentActivity() {
             // Back is handled from the bottom up: the last handler declared that is enabled wins.
             BackHandler { } // on the home screen Back does nothing; a launcher must not close itself
             BackHandler(enabled = drawerOpen) { viewModel.closeDrawer() }
+            BackHandler(enabled = settingsOpen) { viewModel.closeSettings() }
             BackHandler(enabled = menuApp != null) { viewModel.closeMenu() }
 
             val homeActions = remember {
@@ -76,6 +81,7 @@ class MainActivity : ComponentActivity() {
                     onLaunch = { viewModel.launch(it) },
                     onOpenMenu = { viewModel.openMenu(it.key) },
                     onOpenDrawer = { viewModel.openDrawer() },
+                    onOpenSettings = { viewModel.openSettings() },
                 )
             }
             val drawerActions = remember {
@@ -87,6 +93,14 @@ class MainActivity : ComponentActivity() {
                     onRunBang = { bang, text -> viewModel.runBang(bang, text) },
                     onOpenSetting = { viewModel.openSetting(it.action) },
                     onSearchWeb = { viewModel.searchWeb(it) },
+                    onOpenSettings = { viewModel.openSettings() },
+                )
+            }
+            val settingsActions = remember {
+                SettingsActions(
+                    onClose = { viewModel.closeSettings() },
+                    onUpdate = { viewModel.updateSettings(it) },
+                    onUnhide = { viewModel.toggleHidden(it.key) },
                 )
             }
             val menuActions = remember {
@@ -102,7 +116,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            MurmurTheme {
+            MurmurTheme(accent = ComposeColor(state.settings.accent)) {
                 Box(Modifier.fillMaxSize()) {
                     HomeScreen(state = state, system = system, isDefaultHome = isHome, actions = homeActions)
 
@@ -112,6 +126,14 @@ class MainActivity : ComponentActivity() {
                         exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(),
                     ) {
                         DrawerScreen(state = state, actions = drawerActions)
+                    }
+
+                    AnimatedVisibility(
+                        visible = settingsOpen,
+                        enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(),
+                        exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(),
+                    ) {
+                        SettingsScreen(state = state, actions = settingsActions)
                     }
 
                     menuApp?.let { app ->
